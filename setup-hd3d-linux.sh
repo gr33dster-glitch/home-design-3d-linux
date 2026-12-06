@@ -230,19 +230,6 @@ else
     info "Skipping translation (use --with-translation or run: bash $APPLY_PT)"
 fi
 
-# ─── 6. Find QtWebEngine Cookies database for Apple login ───
-PFX_DIR="$HOME/.local/share/Steam/steamapps/compatdata/420000/pfx"
-COOKIES_DB=""
-for candidate in \
-    "$PFX_DIR/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Cookies" \
-    "$PFX_DIR/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Network/Cookies" \
-    "$PFX_DIR/drive_c/users/steamuser/AppData/Roaming/QtWebEngine/Default/Cookies"; do
-    if [[ -f "$candidate" ]]; then
-        COOKIES_DB="$candidate"
-        break
-    fi
-done
-
 # ─── 7. Final output ───
 echo ""
 echo "=================================="
@@ -262,28 +249,5 @@ echo "   qml-backup/             (original QML files for restore)"
 echo ""
 echo -e "${BLUE}After Steam update / verify files:${NC}"
 echo "   bash $APPLY_PT"
-echo ""
-echo -e "${BLUE}Apple ID Login (cookie injection):${NC}"
-if [[ -n "$COOKIES_DB" ]]; then
-    echo "   Cookies database found at:"
-    echo "   $COOKIES_DB"
-    echo ""
-    echo "   1. In Chrome: login at https://api.homedesign3d.app/webview/login"
-    echo "   2. DevTools -> Application -> Cookies -> copy SF3SESSID value"
-    echo "   3. Run this command (replace <YOUR_COOKIE>):"
-    echo ""
-    echo "   sqlite3 \"$COOKIES_DB\" \\"
-    echo "     \"INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('api.homedesign3d.app', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);\""
-else
-    echo "   Cookies database NOT FOUND automatically."
-    echo "   Typical locations to check:"
-    echo "   $PFX_DIR/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Cookies"
-    echo "   $PFX_DIR/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Network/Cookies"
-    echo "   $PFX_DIR/drive_c/users/steamuser/AppData/Roaming/QtWebEngine/Default/Cookies"
-    echo ""
-    echo "   Once you find it, run:"
-    echo "   sqlite3 \"<PATH_TO_COOKIES_DB>\" \\"
-    echo "     \"INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('api.homedesign3d.app', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);\""
-fi
 echo ""
 echo -e "${GREEN}Enjoy!${NC}"
