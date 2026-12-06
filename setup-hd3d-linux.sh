@@ -268,12 +268,12 @@ if [[ -n "$COOKIES_DB" ]]; then
     echo "   Cookies database found at:"
     echo "   $COOKIES_DB"
     echo ""
-    echo "   1. In Chrome: login at https://appleid.apple.com"
+    echo "   1. In Chrome: login at https://api.homedesign3d.app/webview/login"
     echo "   2. DevTools -> Application -> Cookies -> copy SF3SESSID value"
     echo "   3. Run this command (replace <YOUR_COOKIE>):"
     echo ""
     echo "   sqlite3 \"$COOKIES_DB\" \\"
-    echo "     \"INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('appleid.apple.com', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);\""
+    echo "     \"INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('api.homedesign3d.app', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);\""
 else
     echo "   Cookies database NOT FOUND automatically."
     echo "   Typical locations to check:"
@@ -283,7 +283,7 @@ else
     echo ""
     echo "   Once you find it, run:"
     echo "   sqlite3 \"<PATH_TO_COOKIES_DB>\" \\"
-    echo "     \"INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('appleid.apple.com', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);\""
+    echo "     \"INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('api.homedesign3d.app', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);\""
 fi
 echo ""
 echo -e "${GREEN}Enjoy!${NC}"

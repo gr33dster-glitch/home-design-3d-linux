@@ -211,13 +211,13 @@ Then put `apply-pt.sh` in that folder and run it after updates.
 
 The embedded QtWebEngine (Chromium 69) can't handle modern Apple ID flow.
 
-1. In Chrome: login to Apple at `https://appleid.apple.com`
+1. In Chrome: login to Apple at `https://api.homedesign3d.app/webview/login`
 2. Open DevTools → Application → Cookies → copy `SF3SESSID` value
 3. Inject into Wine prefix cookie DB:
    ```bash
    PFX="$HOME/.local/share/Steam/steamapps/compatdata/420000/pfx"
    sqlite3 "$PFX/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Cookies" \
-     "INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('appleid.apple.com', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);"
+     "INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('api.homedesign3d.app', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);"
    ```
 4. Restart game — login persists as your Apple ID.
 
