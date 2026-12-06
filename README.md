@@ -25,7 +25,9 @@
 
 ## 🚀 Quick Start
 
-### 1. Steam Launch Options
+### 1. Steam Launch Options (apenas variáveis — **não funciona sozinha**)
+
+> ⚠️ **Aviso**: Esta opção só define variáveis de ambiente. Ela **não** troca o executável WPF pelo Qt nativo. Use apenas se já estiver usando o wrapper abaixo.
 Right-click Home Design 3D → Properties → General → Launch Options:
 
 ```bash
