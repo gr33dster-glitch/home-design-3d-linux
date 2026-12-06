@@ -207,7 +207,7 @@ Then put `apply-pt.sh` in that folder and run it after updates.
 
 ## 🙏 Credits
 
-- Reverse-engineered and tested on **CachyOS Linux** (Arch-based)
+- Tested on **CachyOS Linux** (Arch-based)
 - Game: **Home Design 3D** by Anuman Interactive (abandoned Windows title)
 - Steam App ID: **420000**
 
