@@ -5,11 +5,12 @@
 ```bash
 git clone https://github.com/gr33dster-glitch/home-design-3d-linux.git
 cd home-design-3d-linux
-bash setup-hd3d-linux.sh [--with-translation]
+bash setup-hd3d-linux.sh [--with-translation] [--legacy-gpu]
 ```
 
 The script does everything automatically:
 - Translation is **optional** (run with `--with-translation` flag or run `apply-pt.sh` later)
+- GPU backend is **DXVK (Vulkan) by default** — faster on AMD, NVIDIA, newer Intel and Steam Deck. Use `--legacy-gpu` only for old GPUs without Vulkan 1.3 support (e.g. Intel HD 6000), which need WineD3D (OpenGL)
 - All messages in English
 - Cria wrapper em `~/HomeDesign3D-Linux/hd3d-engine-launch.sh`
 - Applies PT-BR translation (optional)
@@ -46,11 +47,15 @@ The script does everything automatically:
 > ⚠️ **Warning**: This option only sets environment variables. It does **not** swap the WPF executable for the native Qt engine. Use only if you are already using the wrapper below.
 Right-click Home Design 3D -> Properties -> General -> Launch Options:
 
+By default, use no extra variable — DXVK (Vulkan) is used, which is faster on AMD, NVIDIA, newer Intel and Steam Deck.
+
+Only for old GPUs without Vulkan 1.3 support (e.g. Intel HD 6000), use:
+
 ```bash
 PROTON_USE_WINED3D=1 %command%
 ```
 
-> **Why:** Intel HD 6000 lacks Vulkan 1.3 features DXVK needs; `wined3d` runs on OpenGL.
+> **Why:** Intel HD 6000 lacks Vulkan 1.3 features DXVK needs; `wined3d` runs on OpenGL. On modern GPUs, forcing WineD3D loses FPS — leave it off.
 
 ### 2. Create the Launch Wrapper
 Save as `hd3d-engine-launch.sh` and make executable (`chmod +x`):
@@ -70,10 +75,13 @@ done
 if [[ $found -eq 0 ]]; then
     echo "hd3d-launch: host exe not found in: $*" >&2
 fi
-# Intel HD 6000 lacks Vulkan 1.3 features DXVK needs; wined3d runs on OpenGL.
-export PROTON_USE_WINED3D=1
+# Default: DXVK (Vulkan) — faster on AMD, NVIDIA, newer Intel and Steam Deck.
+# Only enable WineD3D below for old GPUs without Vulkan 1.3 support
+# (e.g. Intel HD 6000): uncomment the next line, or re-run setup
+# with --legacy-gpu. WineD3D runs on OpenGL and is slower on modern GPUs.
+# export PROTON_USE_WINED3D=1
 export QTWEBENGINE_REMOTE_DEBUGGING=9222
-# Qt Quick's threaded render loop stretches UI animations on this Wine/wined3d
+# Qt Quick's threaded render loop stretches UI animations on this Wine
 # setup (clicks are handled fast, but menu transitions take seconds). The basic
 # loop drives animations from the GUI event loop instead.
 export QSG_RENDER_LOOP=basic

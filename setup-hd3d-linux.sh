@@ -1,7 +1,9 @@
 #!/bin/bash
 # Home Design 3D Linux Setup Script
-# Run once: bash setup-hd3d-linux.sh [--with-translation]
+# Run once: bash setup-hd3d-linux.sh [--with-translation] [--legacy-gpu]
 # Creates wrapper, patches QML files. Translation is optional (--with-translation flag).
+# GPU backend is DXVK (Vulkan) by default. Use --legacy-gpu only for old GPUs
+# without Vulkan 1.3 support (e.g. Intel HD 6000), which need WineD3D (OpenGL).
 # At the end, shows the exact Steam Launch Option to copy.
 
 set -euo pipefail
@@ -20,12 +22,16 @@ info() { echo -e "${BLUE}[INFO]${NC} $*"; }
 
 # ─── Parse args ───
 WITH_TRANSLATION=false
+LEGACY_GPU=false
 for arg in "$@"; do
     case $arg in
         --with-translation|-t) WITH_TRANSLATION=true ;;
+        --legacy-gpu) LEGACY_GPU=true ;;
         --help|-h)
-            echo "Usage: bash setup-hd3d-linux.sh [--with-translation]"
+            echo "Usage: bash setup-hd3d-linux.sh [--with-translation] [--legacy-gpu]"
             echo "  --with-translation, -t   Apply PT-BR translation (optional)"
+            echo "  --legacy-gpu             Use WineD3D instead of DXVK (only for old GPUs"
+            echo "                           without Vulkan 1.3 support, e.g. Intel HD 6000)"
             exit 0
             ;;
         *) err "Unknown option: $arg"; exit 1 ;;
@@ -49,6 +55,7 @@ echo "================================"
 echo "Game dir: $GAME_DIR"
 echo "Work dir: $WORK_DIR"
 echo "Translation: $([ "$WITH_TRANSLATION" = true ] && echo "YES" || echo "NO (use --with-translation to enable)")"
+echo "GPU backend: $([ "$LEGACY_GPU" = true ] && echo "WineD3D (legacy, --legacy-gpu)" || echo "DXVK (default)")"
 echo ""
 
 # ─── Checks ───
@@ -69,6 +76,10 @@ mkdir -p "$QML_BACKUP"
 log "Work directory: $WORK_DIR"
 
 # ─── 1. Launch Wrapper ───
+# Default: DXVK (Vulkan). It is much faster than WineD3D (OpenGL) on AMD,
+# NVIDIA, newer Intel GPUs and Steam Deck. WineD3D is only enabled when
+# --legacy-gpu was passed, for old GPUs without Vulkan 1.3 support
+# (e.g. Intel HD 6000).
 cat > "$WRAPPER" <<'EOF'
 #!/bin/bash
 # Steam launch wrapper for Home Design 3D (app 420000).
@@ -84,18 +95,26 @@ done
 if [[ $found -eq 0 ]]; then
     echo "hd3d-launch: host exe not found in: $*" >&2
 fi
-# Intel HD 6000 lacks Vulkan 1.3 features DXVK needs; wined3d runs on OpenGL.
-export PROTON_USE_WINED3D=1
+# Default: DXVK (Vulkan) — faster on AMD, NVIDIA, newer Intel and Steam Deck.
+# Only enable WineD3D below for old GPUs without Vulkan 1.3 support
+# (e.g. Intel HD 6000): uncomment the next line, or re-run setup
+# with --legacy-gpu. WineD3D runs on OpenGL and is slower on modern GPUs.
+# export PROTON_USE_WINED3D=1
 export QTWEBENGINE_REMOTE_DEBUGGING=9222
-# Qt Quick's threaded render loop stretches UI animations on this Wine/wined3d
+# Qt Quick's threaded render loop stretches UI animations on this Wine
 # setup (clicks are handled fast, but menu transitions take seconds). The basic
 # loop drives animations from the GUI event loop instead.
 export QSG_RENDER_LOOP=basic
 # Keep the engine's stdout/stderr (QML console.log, warnings) in a log file
 exec "${args[@]}" > /tmp/hd3d-game.log 2>&1
 EOF
+if [[ "$LEGACY_GPU" = true ]]; then
+    sed -i 's/^# export PROTON_USE_WINED3D=1/export PROTON_USE_WINED3D=1/' "$WRAPPER"
+    log "Wrapper created: $WRAPPER (WineD3D enabled for legacy GPU)"
+else
+    log "Wrapper created: $WRAPPER (DXVK by default)"
+fi
 chmod +x "$WRAPPER"
-log "Wrapper created: $WRAPPER"
 
 # ─── 2. PT-BR Translation Script (created but not run unless requested) ───
 cat > "$APPLY_PT" <<'EOF'
