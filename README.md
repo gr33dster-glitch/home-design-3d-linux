@@ -74,7 +74,7 @@ Then in Steam → Properties → General → **Launch Options**, put:
 
 All modified files go in:
 ```
-~/.local/share/Steam/steamapps/common/Home Design 3D/Resources/qml/
+$HOME/.local/share/Steam/steamapps/common/Home Design 3D/Resources/qml/
 ```
 
 ### Key Changes
@@ -106,7 +106,7 @@ Save as `apply-pt.sh` and run:
 # Run after every Steam update / file verification (both restore the CSVs).
 set -euo pipefail
 
-GAME="/home/geovany/.local/share/Steam/steamapps/common/Home Design 3D"
+GAME="$HOME/.local/share/Steam/steamapps/common/Home Design 3D"
 RES="$GAME/Resources"
 BACKUP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -164,12 +164,12 @@ PY
 
 ### One-Time Setup (pristine backups)
 ```bash
-mkdir -p ~/hd3d-backup/localization
-cd ~/.local/share/Steam/steamapps/common/Home\ Design\ 3D/Resources
-cp Localization/localization.csv ~/hd3d-backup/localization/localization.csv.orig-en
-cp Database/categories.csv ~/hd3d-backup/localization/categories.csv.orig-en
-cp Database/objects.csv ~/hd3d-backup/localization/objects.csv.orig-en
-cp Database/tags.csv ~/hd3d-backup/localization/tags.csv.orig-en
+mkdir -p $HOME/hd3d-backup/localization
+cd $HOME/.local/share/Steam/steamapps/common/Home\ Design\ 3D/Resources
+cp Localization/localization.csv $HOME/hd3d-backup/localization/localization.csv.orig-en
+cp Database/categories.csv $HOME/hd3d-backup/localization/categories.csv.orig-en
+cp Database/objects.csv $HOME/hd3d-backup/localization/objects.csv.orig-en
+cp Database/tags.csv $HOME/hd3d-backup/localization/tags.csv.orig-en
 ```
 
 Then put `apply-pt.sh` in that folder and run it after updates.
@@ -195,7 +195,7 @@ The embedded QtWebEngine (Chromium 69) can't handle modern Apple ID flow.
 2. Open DevTools → Application → Cookies → copy `SF3SESSID` value
 3. Inject into Wine prefix cookie DB:
    ```bash
-   PFX="/home/geovany/.local/share/Steam/steamapps/compatdata/420000/pfx"
+   PFX="$HOME/.local/share/Steam/steamapps/compatdata/420000/pfx"
    sqlite3 "$PFX/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Cookies" \
      "INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('appleid.apple.com', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);"
    ```
