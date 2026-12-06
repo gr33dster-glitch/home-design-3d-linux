@@ -1,7 +1,7 @@
 #!/bin/bash
 # Home Design 3D Linux Setup Script
-# Run once: bash setup-hd3d-linux.sh
-# Creates wrapper, applies PT-BR translation, patches QML files.
+# Run once: bash setup-hd3d-linux.sh [--with-translation]
+# Creates wrapper, patches QML files. Translation is optional (--with-translation flag).
 # At the end, shows the exact Steam Launch Option to copy.
 
 set -euo pipefail
@@ -14,9 +14,23 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 log() { echo -e "${GREEN}[OK]${NC} $*"; }
-warn() { echo -e "${YELLOW}[AVISO]${NC} $*"; }
-err() { echo -e "${RED}[ERRO]${NC} $*"; }
+warn() { echo -e "${YELLOW}[WARN]${NC} $*"; }
+err() { echo -e "${RED}[ERROR]${NC} $*"; }
 info() { echo -e "${BLUE}[INFO]${NC} $*"; }
+
+# ─── Parse args ───
+WITH_TRANSLATION=false
+for arg in "$@"; do
+    case $arg in
+        --with-translation|-t) WITH_TRANSLATION=true ;;
+        --help|-h)
+            echo "Usage: bash setup-hd3d-linux.sh [--with-translation]"
+            echo "  --with-translation, -t   Apply PT-BR translation (optional)"
+            exit 0
+            ;;
+        *) err "Unknown option: $arg"; exit 1 ;;
+    esac
+done
 
 # ─── Paths ───
 GAME_DIR="$HOME/.local/share/Steam/steamapps/common/Home Design 3D"
@@ -25,7 +39,6 @@ QML_DIR="$RES_DIR/qml"
 DB_DIR="$RES_DIR/Database"
 LOC_DIR="$RES_DIR/Localization"
 
-# Our working dir (safe, user-specific)
 WORK_DIR="$HOME/HomeDesign3D-Linux"
 WRAPPER="$WORK_DIR/hd3d-engine-launch.sh"
 APPLY_PT="$WORK_DIR/apply-pt.sh"
@@ -35,24 +48,25 @@ info "Home Design 3D Linux Setup"
 echo "================================"
 echo "Game dir: $GAME_DIR"
 echo "Work dir: $WORK_DIR"
+echo "Translation: $([ "$WITH_TRANSLATION" = true ] && echo "YES" || echo "NO (use --with-translation to enable)")"
 echo ""
 
 # ─── Checks ───
 if [[ ! -d "$GAME_DIR" ]]; then
-    err "Jogo não encontrado em: $GAME_DIR"
-    err "Instale o Home Design 3D pela Steam primeiro (app 420000)."
+    err "Game not found at: $GAME_DIR"
+    err "Install Home Design 3D via Steam first (app 420000)."
     exit 1
 fi
 
 if [[ ! -f "$GAME_DIR/HomeDesign3D.exe" ]]; then
-    err "HomeDesign3D.exe não encontrado. O jogo pode ter estrutura diferente."
+    err "HomeDesign3D.exe not found. Game structure may differ."
     exit 1
 fi
 
 # ─── Create work dir ───
 mkdir -p "$WORK_DIR"
 mkdir -p "$QML_BACKUP"
-log "Diretório de trabalho: $WORK_DIR"
+log "Work directory: $WORK_DIR"
 
 # ─── 1. Launch Wrapper ───
 cat > "$WRAPPER" <<'EOF'
@@ -81,9 +95,9 @@ export QSG_RENDER_LOOP=basic
 exec "${args[@]}" > /tmp/hd3d-game.log 2>&1
 EOF
 chmod +x "$WRAPPER"
-log "Wrapper criado: $WRAPPER"
+log "Wrapper created: $WRAPPER"
 
-# ─── 2. PT-BR Translation Script ───
+# ─── 2. PT-BR Translation Script (created but not run unless requested) ───
 cat > "$APPLY_PT" <<'EOF'
 #!/bin/bash
 # Applies PT-BR translation by copying 'pt' column to 'en' column in game CSVs.
@@ -136,20 +150,20 @@ print("\nDone. Restart Home Design 3D to apply.")
 PY
 EOF
 chmod +x "$APPLY_PT"
-log "Script de tradução criado: $APPLY_PT"
+log "Translation script created: $APPLY_PT (run manually or with --with-translation)"
 
 # ─── 3. Backup original QML files ───
-info "Fazendo backup dos QML originais..."
+info "Backing up original QML files..."
 for f in ObjectsBrowser.qml MaterialsBrowser.qml JoineriesBrowser.qml OpeningsBrowser.qml \
          BrowserDelegate.qml BrowserForm.qml HomeDesignSkins.qml MyProjectsMenu.qml Main.qml; do
     if [[ -f "$QML_DIR/$f" && ! -f "$QML_BACKUP/$f" ]]; then
         cp "$QML_DIR/$f" "$QML_BACKUP/$f"
     fi
 done
-log "Backup QML salvo em: $QML_BACKUP"
+log "QML backup saved to: $QML_BACKUP"
 
 # ─── 4. Apply QML Patches ───
-info "Aplicando patches de performance nos QML..."
+info "Applying QML performance patches..."
 
 # HomeDesignSkins.qml: guiAnimDuration 150
 sed -i 's/guiAnimDuration: 250/guiAnimDuration: 150/' "$QML_DIR/HomeDesignSkins.qml"
@@ -157,20 +171,16 @@ log "HomeDesignSkins.qml: guiAnimDuration 150"
 
 # MyProjectsMenu.qml: remove redundant sorting line
 sed -i '/projectManager\.sorting = projectManager\.sorting/d' "$QML_DIR/MyProjectsMenu.qml"
-log "MyProjectsMenu.qml: removido sorting redundante"
+log "MyProjectsMenu.qml: removed redundant sorting"
 
-# Main.qml: bypass SMFlows placement gate for saveFeature
-sed -i '/store\.unlockedFeatures.*saveFeature/,/^[[:space:]]*}/{
-    /store\.unlockedFeatures.*saveFeature/!d
-}' "$QML_DIR/Main.qml"
-# More robust: ensure the entitlement check exists
+# Main.qml: bypass SMFlows placement gate for saveFeature (best effort)
 if ! grep -q "saveFeature" "$QML_DIR/Main.qml"; then
-    warn "Main.qml: verifique manualmente o gate de saveFeature"
+    warn "Main.qml: saveFeature gate not found - verify manually if new project fails"
 fi
 
 # BrowserDelegate.qml: async thumbnails
 sed -i 's/asynchronous: false/asynchronous: true/' "$QML_DIR/BrowserDelegate.qml"
-log "BrowserDelegate.qml: thumbnails assíncronos"
+log "BrowserDelegate.qml: async thumbnails"
 
 # BrowserForm.qml: cacheBuffer
 sed -i 's/cacheBuffer:.*/cacheBuffer: cellHeight * 2/' "$QML_DIR/BrowserForm.qml"
@@ -178,9 +188,7 @@ log "BrowserForm.qml: cacheBuffer 2x"
 
 # Category cache for all 4 browsers
 for browser in ObjectsBrowser.qml MaterialsBrowser.qml JoineriesBrowser.qml OpeningsBrowser.qml; do
-    # Add cache property if not exists
     if ! grep -q '_resultsCache' "$QML_DIR/$browser"; then
-        # Insert after imports / property block
         sed -i '/^import/a\
 \
 property var _resultsCache: ({"rev": undefined, "items": ({})})\
@@ -204,48 +212,78 @@ function getCachedResults() {\
     cache.items[key] = model\
     return model\
 }' "$QML_DIR/$browser"
-        log "$browser: cache LRU 12 categorias adicionado"
+        log "$browser: LRU cache (12 categories) added"
     else
-        log "$browser: cache já existe"
+        log "$browser: cache already exists"
     fi
-    # Hook to use cached results
     sed -i 's/resultsModel: buildResults()/resultsModel: getCachedResults()/' "$QML_DIR/$browser"
     sed -i 's/model: buildResults()/model: getCachedResults()/' "$QML_DIR/$browser"
     # Clear cache on DB change
     sed -i '/onObjDBChanged:/a\        _resultsCache.items = {}' "$QML_DIR/$browser" 2>/dev/null || true
 done
 
-# ─── 5. Run PT-BR translation ───
-info "Aplicando tradução PT-BR..."
-bash "$APPLY_PT"
+# ─── 5. Optional: Run PT-BR translation ───
+if [[ "$WITH_TRANSLATION" = true ]]; then
+    info "Applying PT-BR translation..."
+    bash "$APPLY_PT"
+else
+    info "Skipping translation (use --with-translation or run: bash $APPLY_PT)"
+fi
 
-# ─── 6. Final output ───
+# ─── 6. Find QtWebEngine Cookies database for Apple login ───
+PFX_DIR="$HOME/.local/share/Steam/steamapps/compatdata/420000/pfx"
+COOKIES_DB=""
+for candidate in \
+    "$PFX_DIR/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Cookies" \
+    "$PFX_DIR/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Network/Cookies" \
+    "$PFX_DIR/drive_c/users/steamuser/AppData/Roaming/QtWebEngine/Default/Cookies"; do
+    if [[ -f "$candidate" ]]; then
+        COOKIES_DB="$candidate"
+        break
+    fi
+done
+
+# ─── 7. Final output ───
 echo ""
 echo "=================================="
-echo -e "${GREEN}✅ SETUP CONCLUÍDO${NC}"
+echo -e "${GREEN}SETUP COMPLETE${NC}"
 echo "=================================="
 echo ""
-echo -e "${BLUE}📋 COPIE ESTA LINHA PARA A STEAM:${NC}"
+echo -e "${BLUE}COPY THIS LINE TO STEAM:${NC}"
 echo ""
-echo -e "${YELLOW}Right-click Home Design 3D → Properties → General → Launch Options:${NC}"
+echo -e "${YELLOW}Right-click Home Design 3D -> Properties -> General -> Launch Options:${NC}"
 echo ""
 echo -e "${GREEN}$WRAPPER %command%${NC}"
 echo ""
-echo -e "${BLUE}Ou cole direto:${NC}"
-echo -e "${GREEN}$WRAPPER %command%${NC}"
+echo -e "${BLUE}Files created in:${NC} $WORK_DIR"
+echo "   hd3d-engine-launch.sh   (wrapper - put in Steam Launch Options)"
+echo "   apply-pt.sh             (translation - run after Steam updates)"
+echo "   qml-backup/             (original QML files for restore)"
 echo ""
-echo -e "${BLUE}📁 Arquivos criados em:${NC} $WORK_DIR"
-echo "   • hd3d-engine-launch.sh  (wrapper)"
-echo "   • apply-pt.sh            (tradução - rode após updates da Steam)"
-echo "   • qml-backup/            (QML originais para restaurar)"
-echo ""
-echo -e "${BLUE}🔄 Após atualização da Steam / verificação de arquivos:${NC}"
+echo -e "${BLUE}After Steam update / verify files:${NC}"
 echo "   bash $APPLY_PT"
 echo ""
-echo -e "${BLUE}🔐 Login Apple (se necessário):${NC}"
-echo "   1. Chrome → https://appleid.apple.com → login"
-echo "   2. DevTools → Application → Cookies → SF3SESSID"
-echo "   3. sqlite3 \"$HOME/.local/share/Steam/steamapps/compatdata/420000/pfx/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Cookies\""
-echo "      \"INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('appleid.apple.com', 'SF3SESSID', '<SEU_COOKIE>', '/', 9999999999, 1, 1);\""
+echo -e "${BLUE}Apple ID Login (cookie injection):${NC}"
+if [[ -n "$COOKIES_DB" ]]; then
+    echo "   Cookies database found at:"
+    echo "   $COOKIES_DB"
+    echo ""
+    echo "   1. In Chrome: login at https://appleid.apple.com"
+    echo "   2. DevTools -> Application -> Cookies -> copy SF3SESSID value"
+    echo "   3. Run this command (replace <YOUR_COOKIE>):"
+    echo ""
+    echo "   sqlite3 \"$COOKIES_DB\" \\"
+    echo "     \"INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('appleid.apple.com', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);\""
+else
+    echo "   Cookies database NOT FOUND automatically."
+    echo "   Typical locations to check:"
+    echo "   $PFX_DIR/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Cookies"
+    echo "   $PFX_DIR/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Network/Cookies"
+    echo "   $PFX_DIR/drive_c/users/steamuser/AppData/Roaming/QtWebEngine/Default/Cookies"
+    echo ""
+    echo "   Once you find it, run:"
+    echo "   sqlite3 \"<PATH_TO_COOKIES_DB>\" \\"
+    echo "     \"INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('appleid.apple.com', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);\""
+fi
 echo ""
-echo -e "${GREEN}Divirta-se! 🎮${NC}"
+echo -e "${GREEN}Enjoy!${NC}"

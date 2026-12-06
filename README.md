@@ -5,10 +5,13 @@
 ```bash
 git clone https://github.com/gr33dster-glitch/home-design-3d-linux.git
 cd home-design-3d-linux
-bash setup-hd3d-linux.sh
+bash setup-hd3d-linux.sh [--with-translation]
 ```
 
 O script faz tudo automaticamente:
+- Translation is **optional** (run with `--with-translation` flag or run `apply-pt.sh` later)
+- All messages in English
+- Auto-detects QtWebEngine Cookies database for Apple login
 - Cria wrapper em `~/HomeDesign3D-Linux/hd3d-engine-launch.sh`
 - Aplica tradução PT-BR
 - Patch QMLs (cache, thumbnails async, animações rápidas)
