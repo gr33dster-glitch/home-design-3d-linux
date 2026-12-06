@@ -11,7 +11,6 @@ bash setup-hd3d-linux.sh [--with-translation]
 The script does everything automatically:
 - Translation is **optional** (run with `--with-translation` flag or run `apply-pt.sh` later)
 - All messages in English
-- Auto-detects QtWebEngine Cookies database for Apple login
 - Cria wrapper em `~/HomeDesign3D-Linux/hd3d-engine-launch.sh`
 - Applies PT-BR translation (optional)
 - Patches QMLs (cache, async thumbnails, faster animations)
@@ -205,31 +204,6 @@ Then put `apply-pt.sh` in that folder and run it after updates.
 
 ---
 
-## 🔐 Apple Login (Cookie Injection)
-## 📁 Repository Structure
-
-```
-home-design-3d-linux/
-├── hd3d-engine-launch.sh          # Steam launch wrapper
-├── apply-pt.sh                     # PT-BR translation script
-├── localization/
-│   ├── localization.csv.orig-en    # Pristine backups
-│   ├── categories.csv.orig-en
-│   ├── objects.csv.orig-en
-│   └── tags.csv.orig-en
-└── qml-linux-fixes/                # Modified QML files (copy to game Resources/qml/)
-    ├── BrowserDelegate.qml
-    ├── BrowserForm.qml
-    ├── HomeDesignSkins.qml
-    ├── JoineriesBrowser.qml
-    ├── Main.qml
-    ├── MaterialsBrowser.qml
-    ├── MyProjectsMenu.qml
-    ├── ObjectsBrowser.qml
-    └── OpeningsBrowser.qml
-```
-
----
 
 ## 🙏 Credits
 
