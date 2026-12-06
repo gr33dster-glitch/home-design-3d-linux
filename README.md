@@ -15,7 +15,7 @@ The script does everything automatically:
 - Cria wrapper em `~/HomeDesign3D-Linux/hd3d-engine-launch.sh`
 - Applies PT-BR translation (optional)
 - Patches QMLs (cache, async thumbnails, faster animations)
-- Mostra no final a **linha exata para colar nas Launch Options da Steam**
+- Shows the exact line to paste into Steam Launch Options at the end*
 
 
 ![Home Design 3D](https://cdn.cloudflare.steamstatic.com/steam/apps/420000/header.jpg)
@@ -42,10 +42,10 @@ The script does everything automatically:
 
 ## 🚀 Quick Start
 
-### 1. Steam Launch Options (apenas variáveis — **não funciona sozinha**)
+### 1. Steam Launch Options (environment variables only — **does not work alone**)
 
 > ⚠️ **Aviso**: Esta opção só define variáveis de ambiente. Ela **não** troca o executável WPF pelo Qt nativo. Use apenas se já estiver usando o wrapper abaixo.
-Right-click Home Design 3D → Properties → General → Launch Options:
+Right-click Home Design 3D -> Properties -> General -> Launch Options:
 
 ```bash
 PROTON_USE_WINED3D=1 %command%
@@ -82,7 +82,7 @@ export QSG_RENDER_LOOP=basic
 exec "${args[@]}" > /tmp/hd3d-game.log 2>&1
 ```
 
-Then in Steam → Properties → General → **Launch Options**, put:
+Then in Steam -> Properties -> General -> **Launch Options**, put:
 ```
 /full/path/to/hd3d-engine-launch.sh %command%
 ```
