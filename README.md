@@ -1,5 +1,20 @@
 # Home Design 3D on Linux (Steam app 420000)
 
+## 🚀 Instalação Rápida (Recomendada)
+
+```bash
+git clone https://github.com/gr33dster-glitch/home-design-3d-linux.git
+cd home-design-3d-linux
+bash setup-hd3d-linux.sh
+```
+
+O script faz tudo automaticamente:
+- Cria wrapper em `~/HomeDesign3D-Linux/hd3d-engine-launch.sh`
+- Aplica tradução PT-BR
+- Patch QMLs (cache, thumbnails async, animações rápidas)
+- Mostra no final a **linha exata para colar nas Launch Options da Steam**
+
+
 ![Home Design 3D](https://cdn.cloudflare.steamstatic.com/steam/apps/420000/header.jpg)
 
 **[Steam Store Page](https://store.steampowered.com/app/420000/Home_Design_3D/)** | Tested on **CachyOS (Arch-based) Linux** with **Intel HD 6000**, Mesa 26.3.1, Vulkan 1.3.363, Wayland/KWin, Proton Experimental
