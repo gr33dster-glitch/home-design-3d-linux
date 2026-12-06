@@ -91,7 +91,7 @@ exec "${args[@]}" > /tmp/hd3d-game.log 2>&1
 
 Then in Steam -> Properties -> General -> **Launch Options**, put:
 ```
-/full/path/to/hd3d-engine-launch.sh %command%
+/full/path/to/home-design-3d-linux/hd3d-engine-launch.sh %command%
 ```
 
 ---
