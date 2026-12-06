@@ -44,7 +44,7 @@ The script does everything automatically:
 
 ### 1. Steam Launch Options (environment variables only — **does not work alone**)
 
-> ⚠️ **Aviso**: Esta opção só define variáveis de ambiente. Ela **não** troca o executável WPF pelo Qt nativo. Use apenas se já estiver usando o wrapper abaixo.
+> ⚠️ **Warning**: This option only sets environment variables. It does **not** swap the WPF executable for the native Qt engine. Use only if you are already using the wrapper below.
 Right-click Home Design 3D -> Properties -> General -> Launch Options:
 
 ```bash
