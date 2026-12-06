@@ -205,6 +205,33 @@ Then put `apply-pt.sh` in that folder and run it after updates.
 ---
 
 
+
+---
+
+## 📁 Repository Structure
+
+```
+home-design-3d-linux/
+├── setup-hd3d-linux.sh            # Automated setup script
+├── hd3d-engine-launch.sh          # Steam launch wrapper
+├── apply-pt.sh                    # PT-BR translation script
+├── localization/
+│   ├── localization.csv.orig-en   # Pristine backups
+│   ├── categories.csv.orig-en
+│   ├── objects.csv.orig-en
+│   └── tags.csv.orig-en
+└── qml-linux-fixes/               # Modified QML files (copy to game Resources/qml/)
+    ├── BrowserDelegate.qml
+    ├── BrowserForm.qml
+    ├── HomeDesignSkins.qml
+    ├── JoineriesBrowser.qml
+    ├── Main.qml
+    ├── MaterialsBrowser.qml
+    ├── MyProjectsMenu.qml
+    ├── ObjectsBrowser.qml
+    └── OpeningsBrowser.qml
+```
+
 ## 🙏 Credits
 
 - Tested on **CachyOS Linux** (Arch-based)
