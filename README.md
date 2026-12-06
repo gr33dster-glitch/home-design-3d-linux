@@ -29,7 +29,6 @@ The script does everything automatically:
 | Feature | Status |
 |---------|--------|
 | Game launch | ✅ Native Qt engine via Proton |
-| Apple/Steam login | ✅ Persistent via SF3SESSID cookie injection |
 | New project creation | ✅ Fixed (entitlement gate bypassed) |
 | UI menus (hamburger, projects) | ✅ ~9ms open, ~320ms animation |
 | Objects / Architecture / Textures browsers | ✅ Category cache + async thumbnails |
@@ -203,26 +202,10 @@ Then put `apply-pt.sh` in that folder and run it after updates.
 | First category load ~0.6–0.9s | Unavoidable — C++ rebuilds 584-item model from CSV |
 | No 3D model import for users | Dev module only imports XLSX metadata, not meshes |
 | Steam updates overwrite QML + CSVs | Re-apply QML fixes + run `apply-pt.sh` |
-| QtWebEngine (Chromium 69) too old for modern Apple login | Use Chrome → extract `SF3SESSID` → inject into Qt cookie DB (see below) |
 
 ---
 
 ## 🔐 Apple Login (Cookie Injection)
-
-The embedded QtWebEngine (Chromium 69) can't handle modern Apple ID flow.
-
-1. In Chrome: login to Apple at `https://api.homedesign3d.app/webview/login`
-2. Open DevTools → Application → Cookies → copy `SF3SESSID` value
-3. Inject into Wine prefix cookie DB:
-   ```bash
-   PFX="$HOME/.local/share/Steam/steamapps/compatdata/420000/pfx"
-   sqlite3 "$PFX/drive_c/users/steamuser/AppData/Local/QtWebEngine/Default/Cookies" \
-     "INSERT OR REPLACE INTO cookies (host_key, name, value, path, expires_utc, is_secure, is_httponly) VALUES ('api.homedesign3d.app', 'SF3SESSID', '<YOUR_COOKIE>', '/', 9999999999, 1, 1);"
-   ```
-4. Restart game — login persists as your Apple ID.
-
----
-
 ## 📁 Repository Structure
 
 ```
