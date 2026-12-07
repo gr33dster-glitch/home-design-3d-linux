@@ -194,9 +194,36 @@ log "HomeDesignSkins.qml: guiAnimDuration 150"
 sed -i '/projectManager\.sorting = projectManager\.sorting/d' "$QML_DIR/MyProjectsMenu.qml"
 log "MyProjectsMenu.qml: removed redundant sorting"
 
-# Main.qml: bypass SMFlows placement gate for saveFeature (best effort)
-if ! grep -q "saveFeature" "$QML_DIR/Main.qml"; then
-    warn "Main.qml: saveFeature gate not found - verify manually if new project fails"
+# Main.qml: "New project" uses a Steam placement gate that fails under Wine,
+# so the click dies before the project is created. Entitled users (saveFeature
+# unlocked) must skip it, while unentitled accounts keep the normal paywall.
+if ! python3 - "$QML_DIR/Main.qml" <<'PY'
+import pathlib, sys
+
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+patched = 'store.unlockedFeatures.indexOf(store.saveFeature) === -1 && !store.triggerPlacement("new_project_limit")'
+if patched in text:
+    print("Main.qml: new-project gate already patched")
+    sys.exit(0)
+
+old = '''                if (store.usePlacements && !store.triggerPlacement("new_project_limit"))
+                    return;'''
+new = '''                // Linux/Wine: the SMFlows placement host is unavailable, so
+                // triggerPlacement() fails and silently blocks creation. Skip the
+                // gate when the save feature is already unlocked (entitled user).
+                if (store.usePlacements && store.unlockedFeatures.indexOf(store.saveFeature) === -1 && !store.triggerPlacement("new_project_limit"))
+                    return;'''
+if old not in text:
+    print("Main.qml: new-project gate block not found", file=sys.stderr)
+    sys.exit(1)
+path.write_text(text.replace(old, new, 1), encoding="utf-8")
+print("Main.qml: new-project gate patched")
+PY
+then
+    warn "Main.qml: new-project gate patch not applied (block layout changed?)"
+else
+    log "Main.qml: new-project entitlement gate bypassed"
 fi
 
 # ShareMenu.qml: the "Import floor plan" click uses a Steam placement gate.
