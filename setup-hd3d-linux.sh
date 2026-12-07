@@ -1,7 +1,8 @@
 #!/bin/bash
 # Home Design 3D Linux Setup Script
 # Run once: bash setup-hd3d-linux.sh [--with-translation] [--legacy-gpu]
-# Creates wrapper, patches QML files. Translation is optional (--with-translation flag).
+# Creates wrapper, patches QML files (UI performance + new-project and
+# import-plan entitlement gates). Translation is optional (--with-translation flag).
 # GPU backend is DXVK (Vulkan) by default. Use --legacy-gpu only for old GPUs
 # without Vulkan 1.3 support (e.g. Intel HD 6000), which need WineD3D (OpenGL).
 # At the end, shows the exact Steam Launch Option to copy.
@@ -174,7 +175,8 @@ log "Translation script created: $APPLY_PT (run manually or with --with-translat
 # ─── 3. Backup original QML files ───
 info "Backing up original QML files..."
 for f in ObjectsBrowser.qml MaterialsBrowser.qml JoineriesBrowser.qml OpeningsBrowser.qml \
-         BrowserDelegate.qml BrowserForm.qml HomeDesignSkins.qml MyProjectsMenu.qml Main.qml; do
+         BrowserDelegate.qml BrowserForm.qml HomeDesignSkins.qml MyProjectsMenu.qml Main.qml \
+         ShareMenu.qml; do
     if [[ -f "$QML_DIR/$f" && ! -f "$QML_BACKUP/$f" ]]; then
         cp "$QML_DIR/$f" "$QML_BACKUP/$f"
     fi
@@ -195,6 +197,48 @@ log "MyProjectsMenu.qml: removed redundant sorting"
 # Main.qml: bypass SMFlows placement gate for saveFeature (best effort)
 if ! grep -q "saveFeature" "$QML_DIR/Main.qml"; then
     warn "Main.qml: saveFeature gate not found - verify manually if new project fails"
+fi
+
+# ShareMenu.qml: the "Import floor plan" click uses a Steam placement gate.
+# Under Wine that gate can return false even when the account owns the
+# import/export pack, so the button looks dead (no file picker, no message).
+# Honour the local entitlement first and keep the paywall otherwise.
+if ! python3 - "$QML_DIR/ShareMenu.qml" <<'PY'
+import pathlib, sys
+
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+if "Store.ExportImport" in text:
+    print("ShareMenu.qml: import gate already patched")
+    sys.exit(0)
+
+old = '''                    if (store.usePlacements) {
+                        if (placement.length > 0 && !store.triggerPlacement(placement))
+                            return;
+                    } else if (application.smflowsIsPlacementActive("import_blueprint")) {'''
+new = '''                    if (store.usePlacements) {
+                        // Linux/Wine: Steam's placement backend can answer false even
+                        // when the account already owns the import/export pack, which
+                        // silently kills this click. Honour the local entitlement first
+                        // and only ask the placement backend when the pack is missing.
+                        var unlocked = store.unlockedFeatures ? store.unlockedFeatures : "";
+                        var importUnlocked = unlocked.indexOf("Store.ExportImport") !== -1
+                                          || unlocked.indexOf("Store.EntireContentAccess") !== -1;
+                        if (placement.length > 0 && !importUnlocked) {
+                            if (!store.triggerPlacement(placement))
+                                return;
+                        }
+                    } else if (application.smflowsIsPlacementActive("import_blueprint")) {'''
+if old not in text:
+    print("ShareMenu.qml: import gate block not found", file=sys.stderr)
+    sys.exit(1)
+path.write_text(text.replace(old, new, 1), encoding="utf-8")
+print("ShareMenu.qml: import gate patched")
+PY
+then
+    warn "ShareMenu.qml: import gate patch not applied (block layout changed?)"
+else
+    log "ShareMenu.qml: import plan entitlement gate bypassed"
 fi
 
 # BrowserDelegate.qml: async thumbnails

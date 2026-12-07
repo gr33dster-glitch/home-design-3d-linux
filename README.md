@@ -14,7 +14,7 @@ The script does everything automatically:
 - All messages in English
 - Cria wrapper em `~/HomeDesign3D-Linux/hd3d-engine-launch.sh`
 - Applies PT-BR translation (optional)
-- Patches QMLs (cache, async thumbnails, faster animations)
+- Patches QMLs (cache, async thumbnails, faster animations, import-plan gate)
 - Shows the exact line to paste into Steam Launch Options at the end*
 
 
@@ -30,6 +30,7 @@ The script does everything automatically:
 |---------|--------|
 | Game launch | ✅ Native Qt engine via Proton |
 | New project creation | ✅ Fixed (entitlement gate bypassed) |
+| Import floor plan (JPG/PNG) | ✅ Fixed (file picker opens; entitlement gate bypassed) |
 | UI menus (hamburger, projects) | ✅ ~9ms open, ~320ms animation |
 | Objects / Architecture / Textures browsers | ✅ Category cache + async thumbnails |
 | Category switching (cold) | ~0.6–0.9s (C++ DB limit, not fixable in QML) |
@@ -110,11 +111,44 @@ $HOME/.local/share/Steam/steamapps/common/Home Design 3D/Resources/qml/
 | `HomeDesignSkins.qml` | `guiAnimDuration: 150` (was 250) — faster animations |
 | `MyProjectsMenu.qml` | Removed redundant `projectManager.sorting = projectManager.sorting` — menu opens in **9ms** (was ~580ms) |
 | `Main.qml` | Bypass SMFlows placement gate when `store.unlockedFeatures` contains `saveFeature` |
+| `ShareMenu.qml` | Skip the import-plan placement gate when `store.unlockedFeatures` contains `Store.ExportImport` or `Store.EntireContentAccess` — fixes the dead "Import floor plan" click under Wine |
 | `ObjectsBrowser.qml`, `MaterialsBrowser.qml`, `JoineriesBrowser.qml`, `OpeningsBrowser.qml` | **Per-category model cache** (key = revision + category). Clears on `objDB.objectsChanged` / `materialsChanged`. LRU size = **12 categories**. |
 | `BrowserDelegate.qml` | Thumbnail `asynchronous: true` |
 | `BrowserForm.qml` | GridView `cacheBuffer: cellHeight * 2` |
 
 > **Cache behavior:** First visit to a category = ~0.6–0.9s (C++ `objDB.getObjectsFromCategory` rebuilds 584 items). Revisit = instant. Cache survives category switches; cleared only when DB revision changes.
+
+---
+
+## 🖼️ Import Floor Plan (JPG/PNG)
+
+The "Import floor plan" button used to do nothing: `ShareMenu.qml` called
+`store.triggerPlacement("import_blueprint_click")`, which can return `false`
+under Wine/Proton even when the account already owns `Store.ExportImport`.
+The handler returned before opening the picker, with no error message.
+
+The setup script patches `ShareMenu.qml` to honour the local entitlement first:
+
+```qml
+var unlocked = store.unlockedFeatures ? store.unlockedFeatures : "";
+var importUnlocked = unlocked.indexOf("Store.ExportImport") !== -1
+                  || unlocked.indexOf("Store.EntireContentAccess") !== -1;
+if (placement.length > 0 && !importUnlocked) {
+    if (!store.triggerPlacement(placement))
+        return;
+}
+```
+
+Accounts that do not own the pack still go through the normal paywall.
+
+After the patch, **Import floor plan → Select image** opens the game's own Qt
+`Select Image` dialog (it uses `QtQuick.Dialogs`, so no extra DLLs or native
+Linux dialog are needed). The chosen image is stored as an `imported_plan`
+object inside the `.hd3d` project and can be scaled, moved or deleted in 2D
+view.
+
+> If a Steam update replaces `ShareMenu.qml`, re-run `setup-hd3d-linux.sh` to
+> apply the patch again.
 
 ---
 
@@ -220,25 +254,28 @@ Then put `apply-pt.sh` in that folder and run it after updates.
 
 ```
 home-design-3d-linux/
-├── setup-hd3d-linux.sh            # Automated setup script
+├── setup-hd3d-linux.sh            # Automated setup + QML patches
 ├── hd3d-engine-launch.sh          # Steam launch wrapper
-├── apply-pt.sh                    # PT-BR translation script
-├── localization/
-│   ├── localization.csv.orig-en   # Pristine backups
-│   ├── categories.csv.orig-en
-│   ├── objects.csv.orig-en
-│   └── tags.csv.orig-en
-└── qml-linux-fixes/               # Modified QML files (copy to game Resources/qml/)
-    ├── BrowserDelegate.qml
-    ├── BrowserForm.qml
-    ├── HomeDesignSkins.qml
-    ├── JoineriesBrowser.qml
-    ├── Main.qml
-    ├── MaterialsBrowser.qml
-    ├── MyProjectsMenu.qml
-    ├── ObjectsBrowser.qml
-    └── OpeningsBrowser.qml
+└── README.md
 ```
+
+`setup-hd3d-linux.sh` patches these files in the game's `Resources/qml/`
+directory (pristine copies are saved to `~/HomeDesign3D-Linux/qml-backup/`
+before the first change):
+
+- `HomeDesignSkins.qml`
+- `MyProjectsMenu.qml`
+- `Main.qml`
+- `ShareMenu.qml`
+- `ObjectsBrowser.qml`
+- `MaterialsBrowser.qml`
+- `JoineriesBrowser.qml`
+- `OpeningsBrowser.qml`
+- `BrowserDelegate.qml`
+- `BrowserForm.qml`
+
+The optional `apply-pt.sh` translation script is generated in
+`~/HomeDesign3D-Linux/`.
 
 ## 🙏 Credits
 
